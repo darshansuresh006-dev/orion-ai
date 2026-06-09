@@ -20,25 +20,30 @@ def ask():
     if not question:
         return jsonify({"answer": "Please ask a question!"})
 
-    # Try up to 3 times
     import time
-    for attempt in range(3):
-        try:
-            response = client.models.generate_content(
-                model="models/gemini-2.5-flash",
-                contents=question
-            )
-            return jsonify({"answer": response.text})
-        except Exception as e:
-            error = str(e)
-            print(f"Attempt {attempt+1} failed: {error}")
-            if "503" in error or "UNAVAILABLE" in error:
-                time.sleep(2)  # Wait 2 seconds then retry
-                continue
-            else:
-                return jsonify({"answer": f"Error: {error}"})
+    models_to_try = [
+        "models/gemini-2.5-flash",
+        "models/gemini-flash-latest",
+        "models/gemini-2.0-flash"
+    ]
 
-    return jsonify({"answer": "Gemini is very busy right now. Please wait 30 seconds and try again!"})
+    for model_name in models_to_try:
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=question
+                )
+                return jsonify({"answer": response.text})
+            except Exception as e:
+                error = str(e)
+                if "429" in error or "503" in error:
+                    time.sleep(2)
+                    continue
+                else:
+                    break
+
+    return jsonify({"answer": "ORION is resting! Gemini free quota reached (20/day). Try again tomorrow or upgrade your Gemini plan at aistudio.google.com ⏳"})
     try:
         response = client.models.generate_content(
             model="models/gemini-2.5-flash",
